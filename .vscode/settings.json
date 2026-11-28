@@ -1,8 +1,0 @@
-{
-    "files.exclude": {
-        "osztalyanyagok": true,
-        "venv": true,
-        ".gitignore": true,
-        ".vscode": true
-    }
-}
