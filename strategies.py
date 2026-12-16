@@ -10,8 +10,6 @@ df = pd.read_csv("./data/processed/merged_cleaned.csv",
 
 last = df["Last price"].dropna()
 
-
-
 df["MA50 price"] = last.groupby(level="Name").transform(lambda s: s.rolling(50).mean())
 df["MA200 price"] = last.groupby(level="Name").transform(lambda s: s.rolling(200).mean())
 
@@ -46,6 +44,12 @@ intervals = {
     "WABERERS":    [("2017-09-18", END)],
     "ZWACK":       [(START, "2018-09-23"), ("2023-03-20", "2023-09-17"), ("2025-10-01", "2026-09-30")],
 }
+
+
+
+
+# columns with boy or sell rating
+# if MA(50) > MA(200) buy , sell otherwise
 
 name = df.index.get_level_values("Name")
 date = df.index.get_level_values("Date")
