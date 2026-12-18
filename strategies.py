@@ -1,21 +1,19 @@
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-
+import statsmodels as sm
 
 df = pd.read_csv("./data/processed/merged_cleaned.csv",
                  parse_dates=["Date"],
                  date_format = "%Y-%m-%d",
                  index_col=["Name", "Date"])
 
+# create column containing 50 day and 200 day moving averages
 last = df["Last price"].dropna()
-
-df["MA50 price"] = last.groupby(level="Name").transform(lambda s: s.rolling(50).mean())
-df["MA200 price"] = last.groupby(level="Name").transform(lambda s: s.rolling(200).mean())
-
+df["ma50 price"] = last.groupby(level="Name").transform(lambda s: s.rolling(50).mean())
+df["ma200 price"] = last.groupby(level="Name").transform(lambda s: s.rolling(200).mean())
+# the interval of being a member in the BUX index for the constituents
 START, END = "2016-11-01", "2026-11-01"
-
-intervals = {
+intervals_membership = {
     "4IG":         [("2019-03-18", END)],
     "AKKO":        [(START, "2017-09-17"), ("2020-09-21", "2023-09-17")],
     "ALTEO":       [("2021-03-22", END)],
@@ -45,89 +43,54 @@ intervals = {
     "ZWACK":       [(START, "2018-09-23"), ("2023-03-20", "2023-09-17"), ("2025-10-01", "2026-09-30")],
 }
 
+# assigning boolean array based on whether the stock was in bux 
+df["in_bux"] = False 
+for ticker, intervals in intervals_membership.items():
+    for start, end in intervals:
+        df.loc[(ticker, slice(start,end)), "in_bux"] = True
+
+#review dates
+dates = df.index.get_level_values("Date").unique().sort_values()
+review_dates = dates.to_series().groupby(dates.to_period("M")).min()
+review_dates = pd.DatetimeIndex(review_dates)
+
+tickers = df.index.get_level_values("Name").unique()
+
+# df for buy or sell decisions
+cols = ["ma50 price", "ma200 price"]
+df = df.sort_index()
+df[cols] = df.groupby(level="Name")[cols].ffill(limit=4)
+
+df_revision = df.loc[(slice(None), review_dates), :].copy()
+
+# MANAGING THAT WE ONLY TRADE WHEN THE STOCK TRADES
+# BUY OR SELL ON AVERAGE PRICES OF THE NEXT DAY
+# TRANSACTION COSTS
+
+
+portfolio = {}
+for ticker in tickers:
+    portfolio[ticker] = []
+
+for ticker in tickers:
+    ticker_dates = review_dates
+    for date in ticker_dates:
+        if df.loc[(ticker, date), "ma50 price"] > df.loc[(ticker, date), "ma200 price"] :
+            buy_date = date
+            remaining_dates = ticker_dates[ticker_dates > buy_date]
+            for remaining_date in remaining_dates:
+                if df.loc[(ticker, remaining_date), "ma200 price"] > df.loc[(ticker, remaining_date), "ma50 price"] :
+                    sell_date = remaining_date
+                    portfolio[ticker].append((buy_date, sell_date))
+                    ticker_dates = ticker_dates[ticker_dates > sell_date]
+
+# print (portfolio)
+
+
+# create a column with  intervals in portfolio, reviewed every monnth 
+# MA(50)>MA(200) and INBUX == True -- ASSIGN BUY
+# MA(200)>(MA50) or inbux == False then --ASSIGN SELL
 
 
 
-# columns with boy or sell rating
-# if MA(50) > MA(200) buy , sell otherwise
 
-name = df.index.get_level_values("Name")
-date = df.index.get_level_values("Date")
-
-df["In BUX"] = False
-for ticker, periods in intervals.items():
-    for start, end in periods:
-        df.loc[(name == ticker) & (date >= start) & (date <= end), "In BUX"] = True
-
-# list of 
-trading_days = df.index.get_level_values("Date").unique().sort_values()
-
-for day in pd.date_range("2017-08-16", "2026-10-30", freq="30D"):
-    review_day = trading_days[trading_days >= day][0]   # this day, or the next trading day
-    prices = df.xs(review_day, level="Date")            # all tickers on that day
-    print(review_day, len(prices))
-
-
-
-
-
-# df["In Portfolio"] = False
-
-
-
-
-# df.loc["4IG"] 
-
-
-
-
-
-# checking every month
-# in bux and MA50>MA200 : BUY
-# not in bux or MA50<MA200 : SELL
-
-
-
-
-# df_portfolio = df.groupby(level="Name")
-
-
-
-
-
-
-
-#transaction_rules = 
-
-# start from t+300
-# if MA50>MA200 buy - hold untill MA50<MA200 : output. a tuple with 2 dates do for the whole stock
-# 
-
-
-# KONZUM - 2017-09-18-2019-06-24 - HU0000160650
-# ELMŰ - 2016-11-01-2018-03-18
-# OPUS - 2016-11-01-2026-11-01 - HU0000110226
-# ÉMÁSZ - 2016-11-01-2019-03-17
-# RÁBA - 2016-11-01-2019-03-17
-# MBHJB - 2016-11-01-2020-03-22
-# 4IG - 2019-03-18-2026-11-01
-# AKKO - 2016-11-01-2017-09-17; 2020-09-21-2023-09-17
-# AUTOWALLIS - 2019-03-18-2026-11-01
-# BIF - 2019-03-18-2020-09-20; 2023-09-18-2024-09-22.
-# WABERERS- 2017-09-18-2026-11-01
-# ANY- 2016-11-01-2026-11-01
-# APPENINN - 2016-11-01-2022-09-18; 2024-03-18-2026-11-01
-# CIGPANNONIA - 2016-11-01-2026-03-31
-# GSPARK - 2016-11-01-2026-11-01
-# MTELEKOM - 2016-11-01-2026-11-01
-# MOL - 2016-11-01-2026-11-01
-# OTP - 2016-11-01-2026-11-01
-# PANNERGY - 2016-11-01-2025-03-31; 2026-04-01-2026-11-01
-# RICHTER - 2016-11-01-2026-11-01
-# ZWACK - 2016-11-01-2018-09-23; 2023-03-20-2023-09-17; 2025-10-01-2026-09-30
-# MBHBANK - 2026-04-01-2026-11-01, 
-# # SPLUS - 2026-04-01-2026-11-01, 
-# # GRANIT - 2025-04-01-2026-11-01
-# DELTA - 2023-03-20-2025-09-30, 
-# # ALTEO - 2021-03-22-2026-11-01
-# MASTERPLAST - 2021-03-22-2026-11-01
