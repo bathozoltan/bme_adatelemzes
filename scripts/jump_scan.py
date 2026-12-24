@@ -1,3 +1,6 @@
+import numpy as np
+import pandas as pd
+
 df = pd.read_csv("./data/processed/merged.csv",
                        parse_dates=["Date"],
                        date_format="%Y-%m-%d",
