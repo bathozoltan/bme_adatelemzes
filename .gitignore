@@ -2,3 +2,5 @@ osztalyanyagok
 venv
 .vscode
 panel.py
+moving_average_crossover.py
+
