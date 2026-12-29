@@ -14,3 +14,5 @@ df.set_index("Date", inplace=True)
 df = df[df.index.get_level_values("Date") > pd.Timestamp("2016-05-01")]
 
 df.to_csv("./data/processed/interest_rates.csv")
+
+# + EUR base rate (GSPARK, SPLUS)
