@@ -12,4 +12,4 @@ date = df.index.get_level_values("Date")
 bad = (name == "GSPARK") & (date >= "2021-06-01") & (date <= "2021-06-30")
 df = df[~bad]
 
-df.to_csv("./data/processed/merged_cleaned.csv")
+# df.to_csv("./data/processed/merged_cleaned.csv")
